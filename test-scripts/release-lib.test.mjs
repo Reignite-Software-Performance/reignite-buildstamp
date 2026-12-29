@@ -70,4 +70,11 @@ test('packaging metadata check', () => {
   assert.deepEqual(checkPackagingMetadata({ propsXml: props, projects: [{ path: 's', xml: '<IsPackable>false</IsPackable>', hasPropsAncestor: false }] }), []);
 });
 
+test('IncludeSymbols=false is allowed only for a package with no build output', () => {
+  const noAsm = proj.replace('</PropertyGroup>', '<IncludeBuildOutput>false</IncludeBuildOutput><IncludeSymbols>false</IncludeSymbols></PropertyGroup>');
+  assert.deepEqual(checkPackagingMetadata({ propsXml: props, projects: [{ path: 'a', xml: noAsm, hasPropsAncestor: true }] }), []);
+  const withAsm = proj.replace('</PropertyGroup>', '<IncludeSymbols>false</IncludeSymbols></PropertyGroup>');
+  assert.ok(checkPackagingMetadata({ propsXml: props, projects: [{ path: 'a', xml: withAsm, hasPropsAncestor: true }] })[0].includes('re-declares'));
+});
+
 test('readCsprojVersion', () => assert.equal(readCsprojVersion(proj), '1.2.0'));

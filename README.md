@@ -19,7 +19,7 @@ holds 1.0.0-1.0.3 and 1.2.0, so the first release from this repository is **1.2.
 2. Push the tag `v<version>` on that commit (for example `v1.2.1`).
 3. `publish-build-stamp.yml` runs the script tests and the packaging metadata check, then the release guard: it fails
    unless the tag equals the csproj version, the commit is an ancestor of `origin/main`, and the version is not already on
-   nuget.org nor lower than the highest published. It then packs (nupkg + snupkg), installs the package into a test web
+   nuget.org nor lower than the highest published. It then packs, installs the package into a test web
    project and checks the stamp, and pushes with trusted publishing (OIDC; no API key is stored anywhere).
 
 A manual run of the workflow (`workflow_dispatch`) builds, packs and tests without pushing unless `push` is ticked.

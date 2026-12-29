@@ -85,14 +85,14 @@ jobs:
       - name: Pack
         run: dotnet pack build-stamp/Reignite.BuildStamp.csproj -c Release -o nupkg
 
-      - name: Verify the expected package and its symbol package were produced
+      - name: Verify the expected package was produced
+        # No .snupkg: the package has no assembly, so there are no symbols to ship (pack fails with NU5017 if asked).
         run: |
           set -euo pipefail
-          v="${{ steps.version.outputs.version }}"
-          for f in "nupkg/Reignite.BuildStamp.$v.nupkg" "nupkg/Reignite.BuildStamp.$v.snupkg"; do
-            [ -f "$f" ] || { echo "::error::expected $f"; ls nupkg; exit 1; }
-            echo "  ok: $f"
-          done
+          f="nupkg/Reignite.BuildStamp.${{ steps.version.outputs.version }}.nupkg"
+          [ -f "$f" ] || { echo "::error::expected $f"; ls nupkg; exit 1; }
+          [ "$(ls nupkg/*.nupkg | wc -l)" -eq 1 ] || { echo "::error::expected exactly one package"; ls nupkg; exit 1; }
+          echo "  ok: $f"
 
       - name: Install it in a web project and check the stamp
         run: bash build-stamp/test/consumer.sh nupkg "${{ steps.version.outputs.version }}"
@@ -109,7 +109,6 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
-          # Pushing the .nupkg also pushes the .snupkg next to it.
           dotnet nuget push "nupkg/Reignite.BuildStamp.${{ steps.version.outputs.version }}.nupkg" \
             --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json \

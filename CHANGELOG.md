@@ -21,7 +21,7 @@ the first that can be published from here.
 
 ### Added
 - Package icon (`icon.png`).
-- Symbol package (`.snupkg`), SourceLink and deterministic builds.
+- SourceLink and deterministic builds. No `.snupkg`: this package has no assembly, so there are no symbols to ship.
 - Publish guard: the tag must equal the project version, the commit must be on `main`, and the version must not already exist on, or be lower than the highest on, nuget.org.
 - Weekly Claude-free drift check (threshold in `scripts/release-config.json`).
 - Packaging metadata check with tests (copyright range, icon, licence file, minimum version).

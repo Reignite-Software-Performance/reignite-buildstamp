@@ -114,6 +114,8 @@ export const SHARED_PROPS = [
   'EmbedUntrackedSources', 'Deterministic', 'ContinuousIntegrationBuild',
 ];
 export const OWN_PROPS = ['PackageId', 'Version', 'Description'];
+/** Shared values a project may override, with the reason. A package with no assembly has no symbols to pack (NU5017). */
+export const ALLOWED_OVERRIDES = { IncludeSymbols: (xml) => /<IncludeBuildOutput>\s*false\s*<\/IncludeBuildOutput>/.test(xml) && /<IncludeSymbols>\s*false\s*<\/IncludeSymbols>/.test(xml) };
 
 const hasProp = (xml, name) => new RegExp(`<${name}>[^<]*</${name}>`).test(xml);
 
@@ -130,7 +132,7 @@ export function checkPackagingMetadata({ propsXml, projects }) {
   for (const proj of projects) {
     if (!isPackable(proj.xml)) continue;
     for (const p of OWN_PROPS) if (!hasProp(proj.xml, p)) errors.push(`${proj.path}: missing <${p}>`);
-    for (const p of SHARED_PROPS) if (hasProp(proj.xml, p)) errors.push(`${proj.path}: re-declares shared <${p}>; set it in Directory.Build.props`);
+    for (const p of SHARED_PROPS) if (hasProp(proj.xml, p) && !ALLOWED_OVERRIDES[p]?.(proj.xml)) errors.push(`${proj.path}: re-declares shared <${p}>; set it in Directory.Build.props`);
     if (proj.hasPropsAncestor === false) errors.push(`${proj.path}: no Directory.Build.props in an ancestor directory`);
   }
   return errors;

@@ -9,6 +9,8 @@
     <Version>1.2.1</Version>
     <Description>Writes reignite-build.json (repository, branch, commit, build) into your build and publish output, so Reignite's production profilers can tie a trace to the exact code that was running. Build-time only; adds nothing to your app at runtime.</Description>
     <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!-- The one sanctioned override of a shared value: there is no assembly, so there is nothing to put in a .snupkg (pack fails with NU5017). -->
+    <IncludeSymbols>false</IncludeSymbols>
     <DevelopmentDependency>true</DevelopmentDependency>
     <!-- NU5111: tools/reignite-stamp.ps1 is a pipeline script, deliberately not an install script. -->
     <NoWarn>$(NoWarn);NU5128;NU5111</NoWarn>
