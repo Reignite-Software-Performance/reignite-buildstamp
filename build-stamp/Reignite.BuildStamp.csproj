@@ -11,7 +11,7 @@
     <Description>Writes reignite-build.json (repository, branch, commit, build) into your build and publish output, so Reignite's production profilers can tie a trace to the exact code that was running. Build-time only; adds nothing to your app at runtime.</Description>
     <PackageTags>reignite;profiler;build;sourcecontrol</PackageTags>
     <PackageProjectUrl>https://docs.reigniteperformance.com/profiling-in-production/build-stamp.html</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/Reignite-Software-Performance/reignite-toolkit</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Reignite-Software-Performance/reignite-buildstamp</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
@@ -28,11 +28,13 @@
     <None Include="build\Reignite.BuildStamp.targets" Pack="true" PackagePath="buildTransitive\Reignite.BuildStamp.targets" />
     <None Include="tools\reignite-stamp.ps1" Pack="true" PackagePath="tools\reignite-stamp.ps1" />
     <None Include="README.md" Pack="true" PackagePath="README.md" />
+    <None Include="icon.png" Pack="true" PackagePath="icon.png" />
     <!-- PackagePath "" = package root (a name without an extension would be read as a folder). -->
     <None Include="../LICENSE" Pack="true" PackagePath="" />
     <None Include="../NOTICE" Pack="true" PackagePath="" />
   </ItemGroup>
   <PropertyGroup>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>
 </Project>
