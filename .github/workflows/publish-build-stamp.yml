@@ -4,12 +4,12 @@ name: Publish Reignite.BuildStamp
 # short-lived key scoped to the policy on nuget.org, which names THIS repository, THIS file (publish-build-stamp.yml)
 # and the environment below. Change any of the three and the exchange fails.
 #
-# Release: bump <Version> in build-stamp/Reignite.BuildStamp.csproj, then push a tag build-stamp-v<that version>.
+# Release: bump <Version> in build-stamp/Reignite.BuildStamp.csproj, merge to main, then push the tag v<that version>.
 # A manual run (workflow_dispatch) builds, packs and tests without pushing unless "push" is ticked.
 
 on:
   push:
-    tags: ['build-stamp-v*']
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       push:
@@ -21,6 +21,10 @@ permissions:
   id-token: write   # required for the OIDC token exchange
   contents: read
 
+env:
+  # The package ids this run must produce. A missing one fails the run BEFORE anything is pushed.
+  EXPECTED_PACKAGES: Reignite.BuildStamp
+
 jobs:
   publish:
     runs-on: windows-latest
@@ -30,20 +34,38 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          fetch-depth: 0   # the guard needs origin/main to prove the tag is on main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Unit-test the release scripts
+        run: node --test "test-scripts/**/*.test.mjs"
+
+      - name: Packaging metadata check
+        run: node scripts/check-packaging-metadata.mjs
+
+      # Fails unless: ref is v<semver> equal to the csproj <Version>, the commit is an ancestor of origin/main, and the
+      # version is new on nuget.org and not lower than the highest published. Only enforced when actually publishing
+      # (tag push, or dispatch with push=true); a dry run still packs and verifies.
+      - name: Release guard (tag = csproj version, on main, not already on nuget.org)
+        env:
+          PUBLISHING: ${{ github.event_name == 'push' || inputs.push }}
+        run: |
+          if [ "$PUBLISHING" = "true" ]; then
+            node scripts/check-release.mjs --ref "$GITHUB_REF" --expected "$EXPECTED_PACKAGES" --publishing
+          else
+            node scripts/check-release.mjs --ref "$GITHUB_REF" --expected "$EXPECTED_PACKAGES"
+          fi
 
       - name: Read the package version
         id: version
         run: |
           set -euo pipefail
-          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' build-stamp/Reignite.BuildStamp.csproj)
+          v=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' build-stamp/Reignite.BuildStamp.csproj | tr -d '\r')
           [ -n "$v" ] || { echo "::error::no <Version> in the csproj"; exit 1; }
-          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "build-stamp-v$v" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match the csproj version $v"; exit 1
-          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Check the packed text files are clean UTF-8
@@ -51,20 +73,26 @@ jobs:
         # README; catch it here, before a version number is burned on a failed push.
         run: |
           set -euo pipefail
-          for f in build-stamp/README.md LICENSE NOTICE; do
+          for f in build-stamp/README.md packaging/License.txt; do
             if grep -naP '[\x00-\x08\x0b\x0c\x0e-\x1f]' "$f"; then echo "::error::$f contains a control character"; exit 1; fi
             iconv -f UTF-8 -t UTF-8 "$f" > /dev/null || { echo "::error::$f is not valid UTF-8"; exit 1; }
           done
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Pack
         run: dotnet pack build-stamp/Reignite.BuildStamp.csproj -c Release -o nupkg
 
-      - name: Verify exactly one package was produced
+      - name: Verify the expected package and its symbol package were produced
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          match=(nupkg/Reignite.BuildStamp.${{ steps.version.outputs.version }}.nupkg)
-          [ ${#match[@]} -eq 1 ] || { echo "::error::expected Reignite.BuildStamp.${{ steps.version.outputs.version }}.nupkg"; ls nupkg; exit 1; }
+          v="${{ steps.version.outputs.version }}"
+          for f in "nupkg/Reignite.BuildStamp.$v.nupkg" "nupkg/Reignite.BuildStamp.$v.snupkg"; do
+            [ -f "$f" ] || { echo "::error::expected $f"; ls nupkg; exit 1; }
+            echo "  ok: $f"
+          done
 
       - name: Install it in a web project and check the stamp
         run: bash build-stamp/test/consumer.sh nupkg "${{ steps.version.outputs.version }}"
@@ -81,6 +109,7 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
+          # Pushing the .nupkg also pushes the .snupkg next to it.
           dotnet nuget push "nupkg/Reignite.BuildStamp.${{ steps.version.outputs.version }}.nupkg" \
             --api-key "$NUGET_API_KEY" \
             --source https://api.nuget.org/v3/index.json \

@@ -1,0 +1,30 @@
+﻿Copyright © 2019-2027 Reignite Software Performance. All rights reserved.
+
+This software is proprietary and confidential. By downloading, installing, or
+using this package, you agree to the following terms:
+
+1. This software is licensed, not sold. All rights remain with Reignite
+   Software Performance.
+
+2. Development, local, test, quality-assurance, staging, evaluation, and
+   proof-of-concept use are permitted within your organization.
+
+3. PRODUCTION USE REQUIRES AN ACTIVE REIGNITE PLAN. You may not use this
+   software in a Production Environment - any live application or service used
+   by end users, customers, or real business transactions, including one
+   operated on a client's behalf - unless you or your organization hold an
+   active Reignite plan covering it. Obtain a plan at
+   https://reigniteperformance.com or contact sales@reigniteperformance.com.
+
+4. Redistribution, sublicensing, modification, reverse engineering, or public
+   hosting of this software or any derivative works is strictly prohibited
+   without prior written permission.
+
+5. This software may include third-party components governed by their own
+   licenses, which are identified in the package documentation.
+
+6. This software is provided "as is", without warranty of any kind, express or
+   implied.
+
+For licensing inquiries or commercial use, contact:
+legal@reigniteperformance.com
